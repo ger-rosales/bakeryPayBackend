@@ -233,5 +233,6 @@ public class AuthService : IAuthService
             _jwtTokenGenerator.GenerateToken(user),
             "Biometria registrada correctamente.");
     }
+
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }

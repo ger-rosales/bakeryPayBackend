@@ -1,5 +1,6 @@
 using BakeryPay.Backend.DTOs.Roles;
 using BakeryPay.Backend.Interfaces.Services;
+using BakeryPay.Backend.Shared.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -51,7 +52,7 @@ public class RolesController : ControllerBase
             return Ok(result);
         }
 
-        return string.Equals(result.Message, "Rol no encontrado.", StringComparison.OrdinalIgnoreCase)
+        return result.ErrorCode == ServiceErrorCode.NotFound
             ? NotFound(result)
             : BadRequest(result);
     }

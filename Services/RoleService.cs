@@ -63,7 +63,7 @@ public class RoleService : IRoleService
         var role = await _roleRepository.GetByIdAsync(id, cancellationToken);
         if (role is null)
         {
-            return ServiceResult<RoleDto>.Fail("Rol no encontrado.");
+            return ServiceResult<RoleDto>.Fail("Rol no encontrado.", ServiceErrorCode.NotFound);
         }
 
         var validationMessage = Validate(dto.Name, dto.Description);
@@ -98,7 +98,7 @@ public class RoleService : IRoleService
         var role = await _roleRepository.GetByIdAsync(id, cancellationToken);
         if (role is null)
         {
-            return ServiceResult<bool>.Fail("Rol no encontrado.");
+            return ServiceResult<bool>.Fail("Rol no encontrado.", ServiceErrorCode.NotFound);
         }
 
         if (role.IsSystemRole)

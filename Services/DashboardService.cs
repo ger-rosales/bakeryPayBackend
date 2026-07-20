@@ -27,7 +27,16 @@ public class DashboardService : IDashboardService
             TotalPayments = payments.Count,
             TotalAmountPaid = payments.Sum(x => x.Amount),
             PendingNotifications = providers.SelectMany(x => x.Notifications).Count(x => !x.IsRead),
-            RecentPayments = recentPayments.ToList()
+            RecentPayments = recentPayments
+                .Select(x => new RecentPaymentDto
+                {
+                    PaymentId = x.Id,
+                    ProviderName = x.Provider?.BusinessName ?? string.Empty,
+                    Amount = x.Amount,
+                    PaymentDateUtc = x.PaymentDateUtc,
+                    ReferenceNumber = x.ReferenceNumber
+                })
+                .ToList()
         };
     }
 }

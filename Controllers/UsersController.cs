@@ -1,5 +1,6 @@
 using BakeryPay.Backend.DTOs.Users;
 using BakeryPay.Backend.Interfaces.Services;
+using BakeryPay.Backend.Shared.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -44,7 +45,7 @@ public class UsersController : ControllerBase
             return Ok(result);
         }
 
-        return string.Equals(result.Message, "Usuario no encontrado.", StringComparison.OrdinalIgnoreCase)
+        return result.ErrorCode == ServiceErrorCode.NotFound
             ? NotFound(result)
             : BadRequest(result);
     }
@@ -58,7 +59,7 @@ public class UsersController : ControllerBase
             return Ok(result);
         }
 
-        return string.Equals(result.Message, "Usuario no encontrado.", StringComparison.OrdinalIgnoreCase)
+        return result.ErrorCode == ServiceErrorCode.NotFound
             ? NotFound(result)
             : BadRequest(result);
     }
@@ -72,7 +73,7 @@ public class UsersController : ControllerBase
             return Ok(result);
         }
 
-        return string.Equals(result.Message, "Usuario no encontrado.", StringComparison.OrdinalIgnoreCase)
+        return result.ErrorCode == ServiceErrorCode.NotFound
             ? NotFound(result)
             : BadRequest(result);
     }

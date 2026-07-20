@@ -1,4 +1,3 @@
-using BakeryPay.Backend.Controllers.Models;
 using BakeryPay.Backend.Shared.Extensions;
 using BakeryPay.Backend.DTOs.Receipts;
 using BakeryPay.Backend.Interfaces.Services;
@@ -12,30 +11,13 @@ namespace BakeryPay.Backend.Controllers;
 [Route("api/[controller]")]
 public class ReceiptsController : ControllerBase
 {
-    private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".pdf",
-        ".png",
-        ".jpg",
-        ".jpeg"
-    };
-
-    private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "application/pdf",
-        "image/png",
-        "image/jpeg"
-    };
-
     private readonly IReceiptService _receiptService;
     private readonly IPaymentService _paymentService;
-    private readonly IWebHostEnvironment _environment;
 
-    public ReceiptsController(IReceiptService receiptService, IPaymentService paymentService, IWebHostEnvironment environment)
+    public ReceiptsController(IReceiptService receiptService, IPaymentService paymentService)
     {
         _receiptService = receiptService;
         _paymentService = paymentService;
-        _environment = environment;
     }
 
     [HttpGet("payment/{paymentId:guid}")]
@@ -62,57 +44,30 @@ public class ReceiptsController : ControllerBase
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> Upload([FromForm] UploadReceiptRequest request, CancellationToken cancellationToken)
     {
-        if (request.File is null || request.File.Length == 0)
+        if (request.File is null)
         {
-            return BadRequest("El archivo esta vacio.");
+            return BadRequest("Debes seleccionar un archivo.");
         }
 
-        if (request.File.Length > 10_000_000)
-        {
-            return BadRequest("El archivo supera el limite de 10 MB.");
-        }
-
-        var extension = Path.GetExtension(request.File.FileName);
-        if (!AllowedExtensions.Contains(extension) || !AllowedContentTypes.Contains(request.File.ContentType))
-        {
-            return BadRequest("Solo se permiten archivos PDF, PNG o JPG/JPEG.");
-        }
-
-        var uploadsRoot = Path.Combine(_environment.ContentRootPath, "uploads", "receipts");
-        Directory.CreateDirectory(uploadsRoot);
-
-        var safeFileName = Path.GetFileName(request.File.FileName);
-        var storedFileName = $"{Guid.NewGuid()}_{safeFileName}";
-        var fullPath = Path.Combine(uploadsRoot, storedFileName);
-
-        await using (var stream = System.IO.File.Create(fullPath))
-        {
-            await request.File.CopyToAsync(stream, cancellationToken);
-        }
-
-        var dto = new CreateReceiptDto
-        {
-            PaymentId = request.PaymentId,
-            FileName = safeFileName,
-            StoredFileName = storedFileName,
-            ContentType = request.File.ContentType,
-            StoragePath = fullPath
-        };
-
-        var result = await _receiptService.CreateAsync(dto, cancellationToken);
-        if (!result.Success && System.IO.File.Exists(fullPath))
-        {
-            System.IO.File.Delete(fullPath);
-        }
-
+        await using var stream = request.File.OpenReadStream();
+        var result = await _receiptService.UploadAsync(
+            new UploadReceiptContentDto
+            {
+                PaymentId = request.PaymentId,
+                FileName = request.File.FileName,
+                ContentType = request.File.ContentType,
+                Length = request.File.Length,
+                Content = stream
+            },
+            cancellationToken);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
     [HttpGet("download/{id:guid}")]
     public async Task<IActionResult> Download(Guid id, CancellationToken cancellationToken)
     {
-        var receipt = await _receiptService.GetByIdAsync(id, cancellationToken);
-        if (receipt is null || !System.IO.File.Exists(receipt.StoragePath))
+        var receipt = await _receiptService.GetAvailableForDownloadAsync(id, cancellationToken);
+        if (receipt is null)
         {
             return NotFound();
         }

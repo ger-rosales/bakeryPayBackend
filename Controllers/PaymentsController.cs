@@ -1,6 +1,7 @@
 using BakeryPay.Backend.Shared.Extensions;
 using BakeryPay.Backend.DTOs.Payments;
 using BakeryPay.Backend.Interfaces.Services;
+using BakeryPay.Backend.Shared.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -71,7 +72,7 @@ public class PaymentsController : ControllerBase
             return Ok(result);
         }
 
-        return string.Equals(result.Message, "Pago no encontrado.", StringComparison.OrdinalIgnoreCase)
+        return result.ErrorCode == ServiceErrorCode.NotFound
             ? NotFound(result)
             : BadRequest(result);
     }

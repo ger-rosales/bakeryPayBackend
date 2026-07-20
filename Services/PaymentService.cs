@@ -56,30 +56,30 @@ public class PaymentService : IPaymentService
         var validationMessage = ValidateCreate(dto);
         if (!string.IsNullOrWhiteSpace(validationMessage))
         {
-            return ServiceResult<PaymentDto>.Fail(validationMessage);
+            return ServiceResult<PaymentDto>.Fail(validationMessage, ServiceErrorCode.Validation);
         }
 
         var user = await _userRepository.GetByIdAsync(registeredByUserId, cancellationToken);
         if (user is null || !user.IsActive)
         {
-            return ServiceResult<PaymentDto>.Fail("El usuario que registra el pago no esta disponible.");
+            return ServiceResult<PaymentDto>.Fail("El usuario que registra el pago no esta disponible.", ServiceErrorCode.Validation);
         }
 
         var provider = await _providerRepository.GetByIdAsync(dto.ProviderId, cancellationToken);
         if (provider is null)
         {
-            return ServiceResult<PaymentDto>.Fail("Proveedor no encontrado.");
+            return ServiceResult<PaymentDto>.Fail("Proveedor no encontrado.", ServiceErrorCode.NotFound);
         }
 
         if (!provider.IsActive)
         {
-            return ServiceResult<PaymentDto>.Fail("No se pueden registrar pagos para proveedores inactivos.");
+            return ServiceResult<PaymentDto>.Fail("No se pueden registrar pagos para proveedores inactivos.", ServiceErrorCode.Validation);
         }
 
         var normalizedReference = dto.ReferenceNumber.Trim().ToUpperInvariant();
         if (await _paymentRepository.ReferenceExistsAsync(normalizedReference, cancellationToken))
         {
-            return ServiceResult<PaymentDto>.Fail("Ya existe un pago con esa referencia.");
+            return ServiceResult<PaymentDto>.Fail("Ya existe un pago con esa referencia.", ServiceErrorCode.Conflict);
         }
 
         var payment = new Payment
@@ -125,13 +125,13 @@ public class PaymentService : IPaymentService
     {
         if (!Enum.IsDefined(dto.Status))
         {
-            return ServiceResult<PaymentDto>.Fail("El estado de pago indicado no es valido.");
+            return ServiceResult<PaymentDto>.Fail("El estado de pago indicado no es valido.", ServiceErrorCode.Validation);
         }
 
         var payment = await _paymentRepository.GetByIdAsync(id, cancellationToken);
         if (payment is null)
         {
-            return ServiceResult<PaymentDto>.Fail("Pago no encontrado.");
+            return ServiceResult<PaymentDto>.Fail("Pago no encontrado.", ServiceErrorCode.NotFound);
         }
 
         if (payment.Status == dto.Status)

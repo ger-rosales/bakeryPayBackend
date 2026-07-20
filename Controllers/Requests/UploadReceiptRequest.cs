@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace BakeryPay.Backend.Controllers.Models;
+namespace BakeryPay.Backend.DTOs.Receipts;
 
 public class UploadReceiptRequest
 {

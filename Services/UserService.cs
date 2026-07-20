@@ -100,7 +100,7 @@ public class UserService : IUserService
         var user = await _userRepository.GetByIdAsync(id, cancellationToken);
         if (user is null)
         {
-            return ServiceResult<UserDto>.Fail("Usuario no encontrado.");
+            return ServiceResult<UserDto>.Fail("Usuario no encontrado.", ServiceErrorCode.NotFound);
         }
 
         var validationMessage = ValidateForUpdate(dto);
@@ -167,7 +167,7 @@ public class UserService : IUserService
         var user = await _userRepository.GetByIdAsync(id, cancellationToken);
         if (user is null)
         {
-            return ServiceResult<UserDto>.Fail("Usuario no encontrado.");
+            return ServiceResult<UserDto>.Fail("Usuario no encontrado.", ServiceErrorCode.NotFound);
         }
 
         if (string.Equals(user.Role?.Name, AdministratorRoleName, StringComparison.OrdinalIgnoreCase))
@@ -190,7 +190,7 @@ public class UserService : IUserService
         var user = await _userRepository.GetByIdAsync(id, cancellationToken);
         if (user is null)
         {
-            return ServiceResult<ResetUserPasswordResultDto>.Fail("Usuario no encontrado.");
+            return ServiceResult<ResetUserPasswordResultDto>.Fail("Usuario no encontrado.", ServiceErrorCode.NotFound);
         }
 
         if (string.Equals(user.Role?.Name, AdministratorRoleName, StringComparison.OrdinalIgnoreCase))
