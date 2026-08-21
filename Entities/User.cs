@@ -20,4 +20,5 @@ public class User : AuditableEntity
     public Provider? Provider { get; set; }
     public ICollection<Payment> RegisteredPayments { get; set; } = new List<Payment>();
     public ICollection<UserBiometricCredential> BiometricCredentials { get; set; } = new List<UserBiometricCredential>();
+    public UserFacialBiometricProfile? FacialBiometricProfile { get; set; }
 }

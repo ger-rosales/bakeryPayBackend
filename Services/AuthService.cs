@@ -5,6 +5,7 @@ using BakeryPay.Backend.Security.Contracts;
 using BakeryPay.Backend.Interfaces.Services;
 using BakeryPay.Backend.Entities;
 using BakeryPay.Backend.Enums;
+using BakeryPay.Backend.Security;
 
 namespace BakeryPay.Backend.Services;
 
@@ -128,6 +129,13 @@ public class AuthService : IAuthService
             return ServiceResult<AuthResponseDto>.Fail("No existe un enrolamiento biometrico activo para este dispositivo.");
         }
 
+        if (string.IsNullOrWhiteSpace(request.DeviceSecret)
+            || string.IsNullOrWhiteSpace(credential.DeviceSecretHash)
+            || !BiometricCredentialHasher.Verify(request.DeviceSecret, credential.DeviceSecretHash))
+        {
+            return ServiceResult<AuthResponseDto>.Fail("La credencial segura del dispositivo no es valida. Registra nuevamente la huella.");
+        }
+
         if (credential.BiometricType != BiometricType.DeviceBiometric
             && request.BiometricType != BiometricType.DeviceBiometric
             && credential.BiometricType != request.BiometricType)
@@ -202,7 +210,18 @@ public class AuthService : IAuthService
             return ServiceResult<AuthResponseDto>.Fail("No se recibio un identificador de dispositivo valido.");
         }
 
-        var credential = await _userBiometricRepository.GetActiveByUserAndDeviceAsync(user.Id, request.DeviceId.Trim(), cancellationToken);
+        if (string.IsNullOrWhiteSpace(request.DeviceSecret) || request.DeviceSecret.Length < 32)
+        {
+            return ServiceResult<AuthResponseDto>.Fail("No se recibio una credencial segura de dispositivo valida.");
+        }
+
+        if (request.BiometricType != BiometricType.Fingerprint
+            && request.BiometricType != BiometricType.DeviceBiometric)
+        {
+            return ServiceResult<AuthResponseDto>.Fail("El registro nativo solo admite biometria segura del dispositivo.");
+        }
+
+        var credential = await _userBiometricRepository.GetByUserAndDeviceAsync(user.Id, request.DeviceId.Trim(), cancellationToken);
         if (credential is null)
         {
             credential = new UserBiometricCredential
@@ -211,6 +230,7 @@ public class AuthService : IAuthService
                 DeviceId = request.DeviceId.Trim(),
                 DeviceName = string.IsNullOrWhiteSpace(request.DeviceName) ? "Dispositivo movil" : request.DeviceName.Trim(),
                 Platform = string.IsNullOrWhiteSpace(request.Platform) ? "Unknown" : request.Platform.Trim(),
+                DeviceSecretHash = BiometricCredentialHasher.Hash(request.DeviceSecret),
                 BiometricType = request.BiometricType,
                 EnrolledAtUtc = DateTime.UtcNow
             };
@@ -221,7 +241,10 @@ public class AuthService : IAuthService
         {
             credential.DeviceName = string.IsNullOrWhiteSpace(request.DeviceName) ? credential.DeviceName : request.DeviceName.Trim();
             credential.Platform = string.IsNullOrWhiteSpace(request.Platform) ? credential.Platform : request.Platform.Trim();
+            credential.DeviceSecretHash = BiometricCredentialHasher.Hash(request.DeviceSecret);
             credential.BiometricType = request.BiometricType;
+            credential.IsActive = true;
+            credential.EnrolledAtUtc = DateTime.UtcNow;
             credential.UpdatedAtUtc = DateTime.UtcNow;
             _userBiometricRepository.Update(credential);
         }
@@ -235,4 +258,5 @@ public class AuthService : IAuthService
     }
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+
 }

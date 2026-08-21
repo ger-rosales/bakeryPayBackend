@@ -6,6 +6,7 @@ using BakeryPay.Backend.Integrations.Email;
 using BakeryPay.Backend.Persistence;
 using BakeryPay.Backend.Repositories;
 using BakeryPay.Backend.Security;
+using BakeryPay.Backend.Services.FacialBiometrics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,6 +41,7 @@ public static class BackendModulesServiceCollectionExtensions
                 ? expirationMinutes
                 : 120;
         });
+        services.Configure<FacialBiometricSettings>(configuration.GetSection(FacialBiometricSettings.SectionName));
 
         services.AddDbContext<BakeryPayDbContext>(options =>
         {
@@ -55,6 +57,7 @@ public static class BackendModulesServiceCollectionExtensions
         services.AddScoped<IRoleRepository, RoleRepository>();
         services.AddScoped<IProviderRepository, ProviderRepository>();
         services.AddScoped<IUserBiometricRepository, UserBiometricRepository>();
+        services.AddScoped<IUserFacialBiometricProfileRepository, UserFacialBiometricProfileRepository>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<IReceiptRepository, ReceiptRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
@@ -63,8 +66,10 @@ public static class BackendModulesServiceCollectionExtensions
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<IReceiptFileStorageService, ReceiptFileStorageService>();
+        services.AddSingleton<IFacialRecognitionService, InsightFaceRecognitionService>();
 
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IFacialAuthenticationService, FacialAuthenticationService>();
         services.AddScoped<IRoleService, RoleService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IProviderService, ProviderService>();

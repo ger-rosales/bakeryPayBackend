@@ -29,6 +29,12 @@ public class UserBiometricRepository : GenericRepository<UserBiometricCredential
                 x => x.UserId == userId && x.DeviceId == deviceId && x.IsActive,
                 cancellationToken);
 
+    public async Task<UserBiometricCredential?> GetByUserAndDeviceAsync(Guid userId, string deviceId, CancellationToken cancellationToken = default) =>
+        await Context.UserBiometricCredentials
+            .FirstOrDefaultAsync(
+                x => x.UserId == userId && x.DeviceId == deviceId,
+                cancellationToken);
+
     public async Task<IReadOnlyList<UserBiometricCredential>> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
         await Context.UserBiometricCredentials
             .Where(x => x.UserId == userId && x.IsActive)

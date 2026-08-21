@@ -11,10 +11,12 @@ namespace BakeryPay.Backend.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IFacialAuthenticationService _facialAuthenticationService;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, IFacialAuthenticationService facialAuthenticationService)
     {
         _authService = authService;
+        _facialAuthenticationService = facialAuthenticationService;
     }
 
     [AllowAnonymous]
@@ -38,6 +40,14 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> BiometricLogin([FromBody] BiometricLoginRequestDto request, CancellationToken cancellationToken)
     {
         var result = await _authService.BiometricLoginAsync(request, cancellationToken);
+        return result.Success ? Ok(result) : Unauthorized(result);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("facial-login")]
+    public async Task<IActionResult> FacialLogin([FromBody] FacialLoginRequestDto request, CancellationToken cancellationToken)
+    {
+        var result = await _facialAuthenticationService.LoginAsync(request, cancellationToken);
         return result.Success ? Ok(result) : Unauthorized(result);
     }
 
@@ -66,6 +76,16 @@ public class AuthController : ControllerBase
         }
 
         var result = await _authService.RegisterBiometricAsync(userId.Value, request, cancellationToken);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    [Authorize]
+    [HttpPost("register-facial")]
+    public async Task<IActionResult> RegisterFacial([FromBody] RegisterFacialBiometricRequestDto request, CancellationToken cancellationToken)
+    {
+        var userId = GetCurrentUserId();
+        if (userId is null) return Unauthorized();
+        var result = await _facialAuthenticationService.RegisterAsync(userId.Value, request, cancellationToken);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

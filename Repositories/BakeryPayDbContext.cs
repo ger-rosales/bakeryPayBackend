@@ -18,6 +18,7 @@ public class BakeryPayDbContext : DbContext, IUnitOfWork
     public DbSet<Receipt> Receipts => Set<Receipt>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<UserBiometricCredential> UserBiometricCredentials => Set<UserBiometricCredential>();
+    public DbSet<UserFacialBiometricProfile> UserFacialBiometricProfiles => Set<UserFacialBiometricProfile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -123,10 +124,25 @@ public class BakeryPayDbContext : DbContext, IUnitOfWork
             entity.Property(x => x.DeviceId).HasMaxLength(200).IsRequired();
             entity.Property(x => x.DeviceName).HasMaxLength(120).IsRequired();
             entity.Property(x => x.Platform).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.DeviceSecretHash).HasMaxLength(64).IsRequired();
 
             entity.HasOne(x => x.User)
                 .WithMany(x => x.BiometricCredentials)
                 .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UserFacialBiometricProfile>(entity =>
+        {
+            entity.ToTable("UserFacialBiometricProfiles");
+            entity.HasIndex(x => x.UserId).IsUnique();
+            entity.Property(x => x.ProtectedTemplate).IsRequired();
+            entity.Property(x => x.TemplateAlgorithm).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.TemplateVersion).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.EnrollmentQuality).HasPrecision(5, 4);
+            entity.HasOne(x => x.User)
+                .WithOne(x => x.FacialBiometricProfile)
+                .HasForeignKey<UserFacialBiometricProfile>(x => x.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }
